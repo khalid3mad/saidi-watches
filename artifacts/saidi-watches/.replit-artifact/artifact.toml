@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Saidi Watches"
+description = "Arabic-first bilingual storefront and private watch-management site for Saidi Watches in Downtown Amman, with a catalog, sell-your-watch submissions, and admin tools."
+version = "1.0.0"
+id = "artifacts/saidi-watches"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19140
+
+[services.development]
+run = "pnpm --filter @workspace/saidi-watches run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/saidi-watches", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/saidi-watches/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19140"
+BASE_PATH = "/"

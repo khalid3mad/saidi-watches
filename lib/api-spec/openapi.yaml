@@ -1,0 +1,457 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Saidi Watches catalog, submissions, and admin API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: watches
+    description: Public watch catalog and admin watch management
+  - name: submissions
+    description: Customer watch purchase submissions
+  - name: settings
+    description: Public and admin-managed business settings
+  - name: admin
+    description: Private admin dashboard data
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /watches:
+    get:
+      operationId: getWatches
+      tags: [watches]
+      summary: Search public watches
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: brand
+          in: query
+          schema: { type: string }
+        - name: condition
+          in: query
+          schema: { $ref: "#/components/schemas/WatchCondition" }
+        - name: availability
+          in: query
+          schema: { $ref: "#/components/schemas/WatchAvailability" }
+        - name: minPrice
+          in: query
+          schema: { type: number, minimum: 0 }
+        - name: maxPrice
+          in: query
+          schema: { type: number, minimum: 0 }
+        - name: sort
+          in: query
+          schema: { $ref: "#/components/schemas/WatchSort" }
+      responses:
+        "200":
+          description: Matching public watches
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchListResponse" }
+    post:
+      operationId: createWatch
+      tags: [watches]
+      summary: Add a watch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WatchInput" }
+      responses:
+        "201":
+          description: Watch created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Watch" }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+  /watches/highlights:
+    get:
+      operationId: getWatchHighlights
+      tags: [watches]
+      summary: Get featured and newest watches
+      responses:
+        "200":
+          description: Current catalog highlights
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchHighlightsResponse" }
+  /watches/{id}:
+    get:
+      operationId: getWatch
+      tags: [watches]
+      summary: Get a public watch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Watch details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Watch" }
+        "404": { description: Watch not found }
+    patch:
+      operationId: updateWatch
+      tags: [watches]
+      summary: Update a watch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WatchUpdate" }
+      responses:
+        "200":
+          description: Watch updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Watch" }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+        "404": { description: Watch not found }
+    delete:
+      operationId: archiveWatch
+      tags: [watches]
+      summary: Archive a watch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Watch archived }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+        "404": { description: Watch not found }
+  /watch-submissions:
+    post:
+      operationId: createWatchSubmission
+      tags: [submissions]
+      summary: Submit a watch for evaluation
+      description: Accepts a customer inquiry without requiring an account. Photos are optional while paid persistent storage is disabled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WatchSubmissionInput" }
+      responses:
+        "201":
+          description: Submission received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchSubmissionReceipt" }
+        "400": { description: Invalid submission }
+        "429": { description: Too many submissions }
+  /admin/watch-submissions:
+    get:
+      operationId: getAdminWatchSubmissions
+      tags: [submissions, admin]
+      summary: List private customer submissions
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/SubmissionStatus" }
+      responses:
+        "200":
+          description: Private customer submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/WatchSubmission" }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+  /admin/watch-submissions/{id}:
+    get:
+      operationId: getAdminWatchSubmission
+      tags: [submissions, admin]
+      summary: View a private customer submission
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Private submission details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchSubmission" }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+        "404": { description: Submission not found }
+    patch:
+      operationId: updateAdminWatchSubmission
+      tags: [submissions, admin]
+      summary: Update a submission status, notes, or offer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WatchSubmissionUpdate" }
+      responses:
+        "200":
+          description: Submission updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchSubmission" }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+        "404": { description: Submission not found }
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      summary: Get admin dashboard totals
+      responses:
+        "200":
+          description: Catalog and submission totals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSummary" }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+  /settings:
+    get:
+      operationId: getBusinessSettings
+      tags: [settings]
+      summary: Get public business details
+      responses:
+        "200":
+          description: Public storefront settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessSettings" }
+  /admin/settings:
+    patch:
+      operationId: updateBusinessSettings
+      tags: [settings, admin]
+      summary: Update business settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BusinessSettingsUpdate" }
+      responses:
+        "200":
+          description: Updated public business settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessSettings" }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status: { type: string }
+      required: [status]
+    WatchCondition:
+      type: string
+      enum: [New, Like New, Good, Fair, Needs Repair]
+    WatchAvailability:
+      type: string
+      enum: [Available, Reserved, Sold]
+    WatchSort:
+      type: string
+      enum: [newest, price_asc, price_desc]
+    SubmissionStatus:
+      type: string
+      enum: [New, Reviewing, Offer Sent, Accepted, Rejected, Closed]
+    Watch:
+      type: object
+      required: [id, brand, price, description, condition, availability, imagePaths, featured, createdAt]
+      properties:
+        id: { type: string }
+        brand: { type: string }
+        model: { type: ["string", "null"] }
+        referenceNumber: { type: ["string", "null"] }
+        price: { type: number, minimum: 0 }
+        originalPrice: { type: ["number", "null"], minimum: 0 }
+        description: { type: string }
+        condition: { $ref: "#/components/schemas/WatchCondition" }
+        availability: { $ref: "#/components/schemas/WatchAvailability" }
+        imagePaths:
+          type: array
+          items: { type: string }
+        featured: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    WatchInput:
+      type: object
+      required: [brand, price, description]
+      properties:
+        brand: { type: string, minLength: 1, maxLength: 100 }
+        model: { type: ["string", "null"], maxLength: 120 }
+        referenceNumber: { type: ["string", "null"], maxLength: 100 }
+        price: { type: number, minimum: 0 }
+        originalPrice: { type: ["number", "null"], minimum: 0 }
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        condition: { $ref: "#/components/schemas/WatchCondition" }
+        availability: { $ref: "#/components/schemas/WatchAvailability" }
+        imagePaths:
+          type: array
+          maxItems: 8
+          items: { type: string, maxLength: 500 }
+        featured: { type: boolean }
+    WatchUpdate:
+      type: object
+      properties:
+        brand: { type: string, minLength: 1, maxLength: 100 }
+        model: { type: ["string", "null"], maxLength: 120 }
+        referenceNumber: { type: ["string", "null"], maxLength: 100 }
+        price: { type: number, minimum: 0 }
+        originalPrice: { type: ["number", "null"], minimum: 0 }
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        condition: { $ref: "#/components/schemas/WatchCondition" }
+        availability: { $ref: "#/components/schemas/WatchAvailability" }
+        imagePaths:
+          type: array
+          maxItems: 8
+          items: { type: string, maxLength: 500 }
+        featured: { type: boolean }
+    WatchListResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Watch" }
+        total: { type: integer }
+    WatchHighlightsResponse:
+      type: object
+      required: [featured, latest]
+      properties:
+        featured:
+          type: array
+          items: { $ref: "#/components/schemas/Watch" }
+        latest:
+          type: array
+          items: { $ref: "#/components/schemas/Watch" }
+    WatchSubmissionInput:
+      type: object
+      required: [fullName, whatsapp, brand, condition, working, hasBoxAndPapers, description, consent]
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 150 }
+        whatsapp: { type: string, minLength: 6, maxLength: 40 }
+        brand: { type: string, minLength: 1, maxLength: 100 }
+        model: { type: ["string", "null"], maxLength: 120 }
+        condition: { $ref: "#/components/schemas/WatchCondition" }
+        working: { type: boolean }
+        hasBoxAndPapers: { type: boolean }
+        expectedPrice: { type: ["number", "null"], minimum: 0 }
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        imagePaths:
+          type: array
+          minItems: 0
+          maxItems: 8
+          items: { type: string, maxLength: 500 }
+        consent: { type: boolean, const: true }
+        website: { type: string, maxLength: 0, description: Honeypot field; must be empty. }
+    WatchSubmissionReceipt:
+      type: object
+      required: [reference, createdAt]
+      properties:
+        reference: { type: string }
+        createdAt: { type: string, format: date-time }
+    WatchSubmission:
+      type: object
+      required: [id, reference, fullName, whatsapp, brand, condition, working, hasBoxAndPapers, description, imagePaths, status, createdAt]
+      properties:
+        id: { type: string }
+        reference: { type: string }
+        fullName: { type: string }
+        whatsapp: { type: string }
+        brand: { type: string }
+        model: { type: ["string", "null"] }
+        condition: { $ref: "#/components/schemas/WatchCondition" }
+        working: { type: boolean }
+        hasBoxAndPapers: { type: boolean }
+        expectedPrice: { type: ["number", "null"] }
+        description: { type: string }
+        imagePaths:
+          type: array
+          items: { type: string }
+        consent: { type: boolean }
+        status: { $ref: "#/components/schemas/SubmissionStatus" }
+        internalNotes: { type: ["string", "null"] }
+        purchaseOffer: { type: ["number", "null"] }
+        createdAt: { type: string, format: date-time }
+    WatchSubmissionUpdate:
+      type: object
+      properties:
+        status: { $ref: "#/components/schemas/SubmissionStatus" }
+        internalNotes: { type: ["string", "null"], maxLength: 10000 }
+        purchaseOffer: { type: ["number", "null"], minimum: 0 }
+    BusinessSettings:
+      type: object
+      required: [businessName, arabicName, instagramUrl, whatsappNumber, logoUrl, locationAr, locationEn, headlineAr, subtitleAr, supportTextAr, headlineEn, subtitleEn, supportTextEn]
+      properties:
+        businessName: { type: string }
+        arabicName: { type: string }
+        instagramUrl: { type: string, format: uri }
+        whatsappNumber: { type: ["string", "null"] }
+        logoUrl: { type: ["string", "null"], maxLength: 2000 }
+        locationAr: { type: string }
+        locationEn: { type: string }
+        headlineAr: { type: string }
+        subtitleAr: { type: string }
+        supportTextAr: { type: string }
+        headlineEn: { type: string }
+        subtitleEn: { type: string }
+        supportTextEn: { type: string }
+    BusinessSettingsUpdate:
+      type: object
+      properties:
+        businessName: { type: string, minLength: 1, maxLength: 150 }
+        arabicName: { type: string, minLength: 1, maxLength: 150 }
+        instagramUrl: { type: string, format: uri, maxLength: 500 }
+        whatsappNumber: { type: ["string", "null"], maxLength: 40 }
+        logoUrl: { type: ["string", "null"], maxLength: 2000 }
+        locationAr: { type: string, minLength: 1, maxLength: 300 }
+        locationEn: { type: string, minLength: 1, maxLength: 300 }
+        headlineAr: { type: string, minLength: 1, maxLength: 200 }
+        subtitleAr: { type: string, minLength: 1, maxLength: 300 }
+        supportTextAr: { type: string, minLength: 1, maxLength: 1000 }
+        headlineEn: { type: string, minLength: 1, maxLength: 200 }
+        subtitleEn: { type: string, minLength: 1, maxLength: 300 }
+        supportTextEn: { type: string, minLength: 1, maxLength: 1000 }
+    AdminSummary:
+      type: object
+      required: [availableWatches, reservedWatches, soldWatches, newSubmissions, reviewingSubmissions]
+      properties:
+        availableWatches: { type: integer }
+        reservedWatches: { type: integer }
+        soldWatches: { type: integer }
+        newSubmissions: { type: integer }
+        reviewingSubmissions: { type: integer }
+
