@@ -13,13 +13,13 @@ const router: IRouter = Router();
 const defaultSettings = {
   id: 1,
   businessName: "Saidi Watches",
-  arabicName: "ساعات الصعيدي",
+  arabicName: "الصعيدي للساعات",
   instagramUrl: "https://www.instagram.com/saidi.watches/",
-  whatsappNumber: null,
+  whatsappNumber: "962797037754",
   logoUrl: null,
   locationAr: "عمّان - وسط البلد - مجمع الشابسوغ",
   locationEn: "Al-Shabsough Commercial Complex, Downtown Amman, Jordan",
-  headlineAr: "ساعات الصعيدي",
+  headlineAr: "الصعيدي للساعات",
   subtitleAr: "بيع وشراء الساعات في قلب عمّان",
   supportTextAr:
     "تصفح مجموعتنا من الساعات الجديدة والمستعملة، أو اعرض ساعتك للبيع واحصل على عرض سعر منا.",
