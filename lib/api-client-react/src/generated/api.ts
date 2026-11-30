@@ -28,15 +28,19 @@ import type {
   AdminSummary,
   BusinessSettings,
   BusinessSettingsUpdate,
+  DeleteAdminWatchSubmission200,
   GetAdminWatchSubmissionsParams,
   GetWatchesParams,
   HealthStatus,
   Watch,
+  WatchDeleteResponse,
   WatchHighlightsResponse,
   WatchInput,
   WatchListResponse,
   WatchSubmission,
   WatchSubmissionInput,
+  WatchSubmissionPhotosUploadInput,
+  WatchSubmissionPhotosUploadResponse,
   WatchSubmissionReceipt,
   WatchSubmissionUpdate,
   WatchUpdate
@@ -658,7 +662,7 @@ export const useUpdateWatch = <TError = ErrorType<void>,
       return useMutation(getUpdateWatchMutationOptions(options), queryClient);
     }
 
-export const getArchiveWatchUrl = (id: string,) => {
+export const getDeleteWatchUrl = (id: string,) => {
 
 
 
@@ -667,11 +671,11 @@ export const getArchiveWatchUrl = (id: string,) => {
 }
 
 /**
- * @summary Archive a watch
+ * @summary Permanently delete a watch
  */
-export const archiveWatch = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+export const deleteWatch = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<WatchDeleteResponse> => {
 
-  return customFetch<void>(getArchiveWatchUrl(id),
+  return customFetch<WatchDeleteResponse>(getDeleteWatchUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -684,13 +688,13 @@ export const archiveWatch = async (id: string, options?: Parameters<typeof custo
 
 
 
-export const getArchiveWatchMutationKey = () => ['archiveWatch'] as const;
+export const getDeleteWatchMutationKey = () => ['deleteWatch'] as const;
 
-export const getArchiveWatchMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveWatch>>, TError,ArchiveWatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof archiveWatch>>, TError,ArchiveWatchMutationVariables, TContext> => {
+export const getDeleteWatchMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWatch>>, TError,DeleteWatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteWatch>>, TError,DeleteWatchMutationVariables, TContext> => {
 
-const mutationKey = getArchiveWatchMutationKey();
+const mutationKey = getDeleteWatchMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -700,10 +704,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof archiveWatch>>, ArchiveWatchMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteWatch>>, DeleteWatchMutationVariables> = (props) => {
           const {id} = props ?? {};
 
-          return  archiveWatch(id,requestOptions)
+          return  deleteWatch(id,requestOptions)
         }
 
 
@@ -713,23 +717,23 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type ArchiveWatchMutationResult = NonNullable<Awaited<ReturnType<typeof archiveWatch>>>
+    export type DeleteWatchMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWatch>>>
 
-    export type ArchiveWatchMutationError = ErrorType<void>
-    export type ArchiveWatchMutationVariables = {id: string}
+    export type DeleteWatchMutationError = ErrorType<void>
+    export type DeleteWatchMutationVariables = {id: string}
 
     /**
- * @summary Archive a watch
+ * @summary Permanently delete a watch
  */
-export const useArchiveWatch = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveWatch>>, TError,ArchiveWatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useDeleteWatch = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWatch>>, TError,DeleteWatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof archiveWatch>>,
+        Awaited<ReturnType<typeof deleteWatch>>,
         TError,
-        ArchiveWatchMutationVariables,
+        DeleteWatchMutationVariables,
         TContext
       > => {
-      return useMutation(getArchiveWatchMutationOptions(options), queryClient);
+      return useMutation(getDeleteWatchMutationOptions(options), queryClient);
     }
 
 export const getCreateWatchSubmissionUrl = () => {
@@ -741,7 +745,7 @@ export const getCreateWatchSubmissionUrl = () => {
 }
 
 /**
- * Accepts a customer inquiry without requiring an account. Photos are optional while paid persistent storage is disabled.
+ * Accepts a customer inquiry without requiring an account. Optional uploaded photo references are moved from private staging into private submission storage.
  * @summary Submit a watch for evaluation
  */
 export const createWatchSubmission = async (watchSubmissionInput: WatchSubmissionInput, options?: Parameters<typeof customFetch>[1]): Promise<WatchSubmissionReceipt> => {
@@ -819,6 +823,86 @@ export const useCreateWatchSubmission = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateWatchSubmissionMutationOptions(options), queryClient);
+    }
+
+export const getUploadWatchSubmissionPhotosUrl = () => {
+
+
+
+
+  return `/api/watch-submission-photos`
+}
+
+/**
+ * Anonymous upload endpoint. Accepts up to five JPEG, PNG, or WebP files, each no larger than 5 MB. Includes a honeypot field and rate limiting.
+ * @summary Upload private customer submission photos
+ */
+export const uploadWatchSubmissionPhotos = async (watchSubmissionPhotosUploadInput: WatchSubmissionPhotosUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<WatchSubmissionPhotosUploadResponse> => {
+    const formData = new FormData();
+watchSubmissionPhotosUploadInput.photos.forEach(value => formData.append(`photos`, value));
+if(watchSubmissionPhotosUploadInput.website !== undefined) {
+ formData.append(`website`, watchSubmissionPhotosUploadInput.website);
+ }
+
+  return customFetch<WatchSubmissionPhotosUploadResponse>(getUploadWatchSubmissionPhotosUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadWatchSubmissionPhotosMutationKey = () => ['uploadWatchSubmissionPhotos'] as const;
+
+export const getUploadWatchSubmissionPhotosMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadWatchSubmissionPhotos>>, TError,UploadWatchSubmissionPhotosMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadWatchSubmissionPhotos>>, TError,UploadWatchSubmissionPhotosMutationVariables, TContext> => {
+
+const mutationKey = getUploadWatchSubmissionPhotosMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadWatchSubmissionPhotos>>, UploadWatchSubmissionPhotosMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadWatchSubmissionPhotos(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadWatchSubmissionPhotosMutationResult = NonNullable<Awaited<ReturnType<typeof uploadWatchSubmissionPhotos>>>
+    export type UploadWatchSubmissionPhotosMutationBody = BodyType<WatchSubmissionPhotosUploadInput>
+    export type UploadWatchSubmissionPhotosMutationError = ErrorType<void>
+    export type UploadWatchSubmissionPhotosMutationVariables = {data: BodyType<WatchSubmissionPhotosUploadInput>}
+
+    /**
+ * @summary Upload private customer submission photos
+ */
+export const useUploadWatchSubmissionPhotos = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadWatchSubmissionPhotos>>, TError,UploadWatchSubmissionPhotosMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadWatchSubmissionPhotos>>,
+        TError,
+        UploadWatchSubmissionPhotosMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadWatchSubmissionPhotosMutationOptions(options), queryClient);
     }
 
 export const getGetAdminWatchSubmissionsUrl = (params?: GetAdminWatchSubmissionsParams,) => {
@@ -917,6 +1001,116 @@ export function useGetAdminWatchSubmissions<TData = Awaited<ReturnType<typeof ge
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAdminWatchSubmissionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminWatchSubmissionPhotoUrl = (id: string,
+    index: number,) => {
+
+
+
+
+  return `/api/admin/watch-submissions/${id}/photos/${index}`
+}
+
+/**
+ * Streams a photo only after Clerk admin authorization. No public or signed storage URL is returned.
+ * @summary Retrieve a private customer photo
+ */
+export const getAdminWatchSubmissionPhoto = async (id: string,
+    index: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetAdminWatchSubmissionPhotoUrl(id,index),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminWatchSubmissionPhotoQueryKey = (id: string,
+    index: number,) => {
+    return [
+    `/api/admin/watch-submissions/${id}/photos/${index}`
+    ] as const;
+    }
+
+
+export const getGetAdminWatchSubmissionPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError = ErrorType<void>>(id: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminWatchSubmissionPhotoQueryKey(id,index);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>> = ({ signal }) => getAdminWatchSubmissionPhoto(id,index, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && index !== null && index !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminWatchSubmissionPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>>
+export type GetAdminWatchSubmissionPhotoQueryError = ErrorType<void>
+
+
+export function useGetAdminWatchSubmissionPhoto<TData = Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError = ErrorType<void>>(
+ id: string,
+    index: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminWatchSubmissionPhoto<TData = Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError = ErrorType<void>>(
+ id: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminWatchSubmissionPhoto<TData = Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError = ErrorType<void>>(
+ id: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Retrieve a private customer photo
+ */
+
+export function useGetAdminWatchSubmissionPhoto<TData = Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError = ErrorType<void>>(
+ id: string,
+    index: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminWatchSubmissionPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminWatchSubmissionPhotoQueryOptions(id,index,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1029,6 +1223,80 @@ export function useGetAdminWatchSubmission<TData = Awaited<ReturnType<typeof get
 
 
 
+
+export const getDeleteAdminWatchSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/watch-submissions/${id}`
+}
+
+/**
+ * @summary Permanently delete a submission and its photos
+ */
+export const deleteAdminWatchSubmission = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<DeleteAdminWatchSubmission200> => {
+
+  return customFetch<DeleteAdminWatchSubmission200>(getDeleteAdminWatchSubmissionUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminWatchSubmissionMutationKey = () => ['deleteAdminWatchSubmission'] as const;
+
+export const getDeleteAdminWatchSubmissionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWatchSubmission>>, TError,DeleteAdminWatchSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWatchSubmission>>, TError,DeleteAdminWatchSubmissionMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminWatchSubmissionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminWatchSubmission>>, DeleteAdminWatchSubmissionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminWatchSubmission(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminWatchSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminWatchSubmission>>>
+
+    export type DeleteAdminWatchSubmissionMutationError = ErrorType<void>
+    export type DeleteAdminWatchSubmissionMutationVariables = {id: string}
+
+    /**
+ * @summary Permanently delete a submission and its photos
+ */
+export const useDeleteAdminWatchSubmission = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWatchSubmission>>, TError,DeleteAdminWatchSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminWatchSubmission>>,
+        TError,
+        DeleteAdminWatchSubmissionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminWatchSubmissionMutationOptions(options), queryClient);
+    }
 
 export const getUpdateAdminWatchSubmissionUrl = (id: string,) => {
 

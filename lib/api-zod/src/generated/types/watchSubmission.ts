@@ -7,12 +7,14 @@
  */
 import type { SubmissionStatus } from './submissionStatus';
 import type { WatchCondition } from './watchCondition';
+import type { WatchSubmissionExpectedCurrency } from './watchSubmissionExpectedCurrency';
 
 export interface WatchSubmission {
   id: string;
   reference: string;
   fullName: string;
   whatsapp: string;
+  watchLocation: string;
   brand: string;
   /** @nullable */
   model?: string | null;
@@ -21,6 +23,7 @@ export interface WatchSubmission {
   hasBoxAndPapers: boolean;
   /** @nullable */
   expectedPrice?: number | null;
+  expectedCurrency?: WatchSubmissionExpectedCurrency;
   description: string;
   imagePaths: string[];
   consent?: boolean;

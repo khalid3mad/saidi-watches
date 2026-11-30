@@ -102,7 +102,7 @@ paths:
         - name: id
           in: path
           required: true
-          schema: { type: string }
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Watch details
@@ -118,7 +118,7 @@ paths:
         - name: id
           in: path
           required: true
-          schema: { type: string }
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
@@ -134,16 +134,20 @@ paths:
         "403": { description: Admin access required }
         "404": { description: Watch not found }
     delete:
-      operationId: archiveWatch
+      operationId: deleteWatch
       tags: [watches]
-      summary: Archive a watch
+      summary: Permanently delete a watch
       parameters:
         - name: id
           in: path
           required: true
-          schema: { type: string }
+          schema: { type: string, format: uuid }
       responses:
-        "204": { description: Watch archived }
+        "200":
+          description: Watch deleted; photo cleanup status is included for safe retry.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchDeleteResponse" }
         "401": { description: Admin sign-in required }
         "403": { description: Admin access required }
         "404": { description: Watch not found }
@@ -152,7 +156,7 @@ paths:
       operationId: createWatchSubmission
       tags: [submissions]
       summary: Submit a watch for evaluation
-      description: Accepts a customer inquiry without requiring an account. Photos are optional while paid persistent storage is disabled.
+      description: Accepts a customer inquiry without requiring an account. Optional uploaded photo references are moved from private staging into private submission storage.
       requestBody:
         required: true
         content:
@@ -166,6 +170,28 @@ paths:
               schema: { $ref: "#/components/schemas/WatchSubmissionReceipt" }
         "400": { description: Invalid submission }
         "429": { description: Too many submissions }
+  /watch-submission-photos:
+    post:
+      operationId: uploadWatchSubmissionPhotos
+      tags: [submissions]
+      summary: Upload private customer submission photos
+      description: Anonymous upload endpoint. Accepts up to five JPEG, PNG, or WebP files, each no larger than 5 MB. Includes a honeypot field and rate limiting.
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/WatchSubmissionPhotosUploadInput" }
+      responses:
+        "201":
+          description: Photos stored in the private staging area
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchSubmissionPhotosUploadResponse" }
+        "400": { description: Invalid or missing photos }
+        "413": { description: Photo size limit exceeded }
+        "429": { description: Too many upload attempts }
+        "503": { description: Private photo storage unavailable }
   /admin/watch-submissions:
     get:
       operationId: getAdminWatchSubmissions
@@ -185,6 +211,34 @@ paths:
                 items: { $ref: "#/components/schemas/WatchSubmission" }
         "401": { description: Admin sign-in required }
         "403": { description: Admin access required }
+  /admin/watch-submissions/{id}/photos/{index}:
+    get:
+      operationId: getAdminWatchSubmissionPhoto
+      tags: [submissions, admin]
+      summary: Retrieve a private customer photo
+      description: Streams a photo only after Clerk admin authorization. No public or signed storage URL is returned.
+      security:
+        - clerkBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: index
+          in: path
+          required: true
+          schema: { type: integer, minimum: 0, maximum: 4 }
+      responses:
+        "200":
+          description: Private photo bytes
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "400": { description: Invalid photo request }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+        "404": { description: Submission or photo not found }
+        "503": { description: Private photo storage unavailable }
   /admin/watch-submissions/{id}:
     get:
       operationId: getAdminWatchSubmission
@@ -204,6 +258,30 @@ paths:
         "401": { description: Admin sign-in required }
         "403": { description: Admin access required }
         "404": { description: Submission not found }
+    delete:
+      operationId: deleteAdminWatchSubmission
+      tags: [submissions, admin]
+      summary: Permanently delete a submission and its photos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Submission deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        "400": { description: Invalid submission ID }
+        "401": { description: Admin sign-in required }
+        "403": { description: Admin access required }
+        "404": { description: Submission not found }
+        "503": { description: Unable to delete submission }
     patch:
       operationId: updateAdminWatchSubmission
       tags: [submissions, admin]
@@ -226,7 +304,7 @@ paths:
               schema: { $ref: "#/components/schemas/WatchSubmission" }
         "401": { description: Admin sign-in required }
         "403": { description: Admin access required }
-        "404": { description: Submission not found }
+        "404": { description: Submission not found }  
   /admin/dashboard:
     get:
       operationId: getAdminDashboard
@@ -270,6 +348,11 @@ paths:
         "401": { description: Admin sign-in required }
         "403": { description: Admin access required }
 components:
+  securitySchemes:
+    clerkBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     HealthStatus:
       type: object
@@ -303,19 +386,20 @@ components:
         availability: { $ref: "#/components/schemas/WatchAvailability" }
         imagePaths:
           type: array
+          maxItems: 8
           items: { type: string }
         featured: { type: boolean }
         createdAt: { type: string, format: date-time }
     WatchInput:
       type: object
-      required: [brand, price, description]
+      required: [brand, price]
       properties:
         brand: { type: string, minLength: 1, maxLength: 100 }
         model: { type: ["string", "null"], maxLength: 120 }
         referenceNumber: { type: ["string", "null"], maxLength: 100 }
         price: { type: number, minimum: 0 }
         originalPrice: { type: ["number", "null"], minimum: 0 }
-        description: { type: string, minLength: 1, maxLength: 5000 }
+        description: { type: string, maxLength: 5000, default: "" }
         condition: { $ref: "#/components/schemas/WatchCondition" }
         availability: { $ref: "#/components/schemas/WatchAvailability" }
         imagePaths:
@@ -331,7 +415,7 @@ components:
         referenceNumber: { type: ["string", "null"], maxLength: 100 }
         price: { type: number, minimum: 0 }
         originalPrice: { type: ["number", "null"], minimum: 0 }
-        description: { type: string, minLength: 1, maxLength: 5000 }
+        description: { type: string, maxLength: 5000 }
         condition: { $ref: "#/components/schemas/WatchCondition" }
         availability: { $ref: "#/components/schemas/WatchAvailability" }
         imagePaths:
@@ -357,26 +441,65 @@ components:
         latest:
           type: array
           items: { $ref: "#/components/schemas/Watch" }
+    WatchDeleteResponse:
+      type: object
+      required: [id, deletedPhotoPaths, failedPhotoPaths, retainedPhotoPaths]
+      properties:
+        id: { type: string }
+        deletedPhotoPaths:
+          type: array
+          items: { type: string }
+        failedPhotoPaths:
+          type: array
+          items: { type: string }
+        retainedPhotoPaths:
+          type: array
+          description: Photos kept because another watch or customer submission still references them.
+          items: { type: string }
     WatchSubmissionInput:
       type: object
-      required: [fullName, whatsapp, brand, condition, working, hasBoxAndPapers, description, consent]
+      required: [fullName, whatsapp, watchLocation, brand, condition, working, hasBoxAndPapers, consent]
       properties:
         fullName: { type: string, minLength: 2, maxLength: 150 }
         whatsapp: { type: string, minLength: 6, maxLength: 40 }
+        watchLocation: { type: string, enum: ["Jordan", "Saudi Arabia", "United Arab Emirates", "Qatar", "Kuwait", "Bahrain", "Oman", "Iraq", "Palestine", "Lebanon", "Syria", "Egypt", "Yemen", "Iran", "Turkey", "Other"] }
         brand: { type: string, minLength: 1, maxLength: 100 }
         model: { type: ["string", "null"], maxLength: 120 }
         condition: { $ref: "#/components/schemas/WatchCondition" }
         working: { type: boolean }
         hasBoxAndPapers: { type: boolean }
         expectedPrice: { type: ["number", "null"], minimum: 0 }
-        description: { type: string, minLength: 1, maxLength: 5000 }
+        expectedCurrency: { type: string, enum: ["JOD", "USD", "AED", "SAR", "EUR", "EGP"], default: "JOD" }
+        description: { type: string, maxLength: 5000, default: "" }
         imagePaths:
           type: array
           minItems: 0
-          maxItems: 8
+          maxItems: 5
           items: { type: string, maxLength: 500 }
         consent: { type: boolean, const: true }
-        website: { type: string, maxLength: 0, description: Honeypot field; must be empty. }
+        website: { type: string, maxLength: 500, description: Honeypot field; must be empty. }
+    WatchSubmissionPhotosUploadResponse:
+      type: object
+      required: [imagePaths]
+      properties:
+        imagePaths:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: { type: string, maxLength: 500 }
+    WatchSubmissionPhotosUploadInput:
+      type: object
+      required: [photos]
+      properties:
+        photos:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: { type: string, format: binary }
+        website:
+          type: string
+          maxLength: 500
+          description: Honeypot field; must be empty.
     WatchSubmissionReceipt:
       type: object
       required: [reference, createdAt]
@@ -385,18 +508,20 @@ components:
         createdAt: { type: string, format: date-time }
     WatchSubmission:
       type: object
-      required: [id, reference, fullName, whatsapp, brand, condition, working, hasBoxAndPapers, description, imagePaths, status, createdAt]
+      required: [id, reference, fullName, whatsapp, watchLocation, brand, condition, working, hasBoxAndPapers, description, imagePaths, status, createdAt]
       properties:
         id: { type: string }
         reference: { type: string }
         fullName: { type: string }
         whatsapp: { type: string }
+        watchLocation: { type: string }
         brand: { type: string }
         model: { type: ["string", "null"] }
         condition: { $ref: "#/components/schemas/WatchCondition" }
         working: { type: boolean }
         hasBoxAndPapers: { type: boolean }
         expectedPrice: { type: ["number", "null"] }
+        expectedCurrency: { type: string, enum: ["JOD", "USD", "AED", "SAR", "EUR", "EGP"], default: "JOD" }
         description: { type: string }
         imagePaths:
           type: array

@@ -25,6 +25,7 @@ export interface Watch {
   description: string;
   condition: WatchCondition;
   availability: WatchAvailability;
+  /** @maxItems 8 */
   imagePaths: string[];
   featured: boolean;
   createdAt: Date;

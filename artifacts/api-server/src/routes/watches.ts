@@ -12,7 +12,8 @@ import {
   or,
 } from "drizzle-orm";
 import {
-  ArchiveWatchParams,
+  DeleteWatchParams,
+  DeleteWatchResponse,
   CreateWatchBody,
   CreateWatchResponse,
   GetWatchHighlightsResponse,
@@ -25,7 +26,13 @@ import {
   UpdateWatchResponse,
 } from "@workspace/api-zod";
 import { db, watchesTable } from "@workspace/db";
+import { logger } from "../lib/logger";
 import { requireAdmin } from "../middlewares/requireAdmin";
+import {
+  getWatchPhotoObjectPath,
+  normalizeWatchPhotoReferences,
+} from "../lib/watchPhotoStorage";
+import { cleanupUnusedWatchPhotos } from "../lib/watchPhotoCleanup";
 
 const router: IRouter = Router();
 
@@ -138,8 +145,11 @@ router.post("/watches", requireAdmin, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  if (parsed.data.imagePaths?.length) {
-    res.status(503).json({ error: "Persistent photo storage is not enabled." });
+  let imagePaths: string[] | undefined;
+  try {
+    imagePaths = normalizeWatchPhotoReferences(parsed.data.imagePaths);
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Invalid watch photos." });
     return;
   }
 
@@ -154,10 +164,10 @@ router.post("/watches", requireAdmin, async (req, res): Promise<void> => {
         parsed.data.originalPrice == null
           ? null
           : String(parsed.data.originalPrice),
-      description: parsed.data.description,
+      description: parsed.data.description?.trim() ?? "",
       condition: parsed.data.condition ?? "Good",
       availability: parsed.data.availability ?? "Available",
-      imagePaths: [],
+      imagePaths: imagePaths ?? [],
       featured: parsed.data.featured ?? false,
     })
     .returning();
@@ -193,8 +203,21 @@ router.patch("/watches/:id", requireAdmin, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  if (parsed.data.imagePaths?.length) {
-    res.status(503).json({ error: "Persistent photo storage is not enabled." });
+  const [existing] = await db
+    .select({ imagePaths: watchesTable.imagePaths })
+    .from(watchesTable)
+    .where(and(eq(watchesTable.id, params.data.id), isNull(watchesTable.archivedAt)))
+    .limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Watch not found." });
+    return;
+  }
+
+  let imagePaths: string[] | undefined;
+  try {
+    imagePaths = normalizeWatchPhotoReferences(parsed.data.imagePaths, existing.imagePaths);
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Invalid watch photos." });
     return;
   }
 
@@ -203,6 +226,7 @@ router.patch("/watches/:id", requireAdmin, async (req, res): Promise<void> => {
     .update(watchesTable)
     .set({
       ...changes,
+      imagePaths,
       updatedAt: new Date(),
     })
     .where(and(eq(watchesTable.id, params.data.id), isNull(watchesTable.archivedAt)))
@@ -215,21 +239,44 @@ router.patch("/watches/:id", requireAdmin, async (req, res): Promise<void> => {
 });
 
 router.delete("/watches/:id", requireAdmin, async (req, res): Promise<void> => {
-  const params = ArchiveWatchParams.safeParse(req.params);
+  const params = DeleteWatchParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
   }
   const [row] = await db
-    .update(watchesTable)
-    .set({ archivedAt: new Date(), updatedAt: new Date() })
-    .where(and(eq(watchesTable.id, params.data.id), isNull(watchesTable.archivedAt)))
-    .returning({ id: watchesTable.id });
+    .delete(watchesTable)
+    .where(eq(watchesTable.id, params.data.id))
+    .returning({ id: watchesTable.id, imagePaths: watchesTable.imagePaths });
   if (!row) {
     res.status(404).json({ error: "Watch not found." });
     return;
   }
-  res.sendStatus(204);
+  let cleanup;
+  try {
+    cleanup = await cleanupUnusedWatchPhotos(row.imagePaths);
+  } catch (error) {
+    logger.error({ err: error, watchId: row.id }, "Watch was deleted but photo cleanup could not be completed");
+    res.json(
+      DeleteWatchResponse.parse({
+        id: row.id,
+        deletedPhotoPaths: [],
+        failedPhotoPaths: row.imagePaths.filter((imagePath) =>
+          getWatchPhotoObjectPath(imagePath),
+        ),
+        retainedPhotoPaths: [],
+      }),
+    );
+    return;
+  }
+  res.json(
+    DeleteWatchResponse.parse({
+      id: row.id,
+      deletedPhotoPaths: cleanup.deleted,
+      failedPhotoPaths: cleanup.failed,
+      retainedPhotoPaths: cleanup.retained,
+    }),
+  );
 });
 
 export default router;

@@ -67,6 +67,7 @@ export interface Watch {
   description: string;
   condition: WatchCondition;
   availability: WatchAvailability;
+  /** @maxItems 8 */
   imagePaths: string[];
   featured: boolean;
   createdAt: string;
@@ -95,11 +96,8 @@ export interface WatchInput {
      * @nullable
      */
   originalPrice?: number | null;
-  /**
-     * @minLength 1
-     * @maxLength 5000
-     */
-  description: string;
+  /** @maxLength 5000 */
+  description?: string;
   condition?: WatchCondition;
   availability?: WatchAvailability;
   /**
@@ -133,10 +131,7 @@ export interface WatchUpdate {
      * @nullable
      */
   originalPrice?: number | null;
-  /**
-     * @minLength 1
-     * @maxLength 5000
-     */
+  /** @maxLength 5000 */
   description?: string;
   condition?: WatchCondition;
   availability?: WatchAvailability;
@@ -158,6 +153,48 @@ export interface WatchHighlightsResponse {
   latest: Watch[];
 }
 
+export interface WatchDeleteResponse {
+  id: string;
+  deletedPhotoPaths: string[];
+  failedPhotoPaths: string[];
+  /** Photos kept because another watch or customer submission still references them. */
+  retainedPhotoPaths: string[];
+}
+
+export type WatchSubmissionInputWatchLocation = typeof WatchSubmissionInputWatchLocation[keyof typeof WatchSubmissionInputWatchLocation];
+
+
+export const WatchSubmissionInputWatchLocation = {
+  Jordan: 'Jordan',
+  Saudi_Arabia: 'Saudi Arabia',
+  United_Arab_Emirates: 'United Arab Emirates',
+  Qatar: 'Qatar',
+  Kuwait: 'Kuwait',
+  Bahrain: 'Bahrain',
+  Oman: 'Oman',
+  Iraq: 'Iraq',
+  Palestine: 'Palestine',
+  Lebanon: 'Lebanon',
+  Syria: 'Syria',
+  Egypt: 'Egypt',
+  Yemen: 'Yemen',
+  Iran: 'Iran',
+  Turkey: 'Turkey',
+  Other: 'Other',
+} as const;
+
+export type WatchSubmissionInputExpectedCurrency = typeof WatchSubmissionInputExpectedCurrency[keyof typeof WatchSubmissionInputExpectedCurrency];
+
+
+export const WatchSubmissionInputExpectedCurrency = {
+  JOD: 'JOD',
+  USD: 'USD',
+  AED: 'AED',
+  SAR: 'SAR',
+  EUR: 'EUR',
+  EGP: 'EGP',
+} as const;
+
 export interface WatchSubmissionInput {
   /**
      * @minLength 2
@@ -169,6 +206,7 @@ export interface WatchSubmissionInput {
      * @maxLength 40
      */
   whatsapp: string;
+  watchLocation: WatchSubmissionInputWatchLocation;
   /**
      * @minLength 1
      * @maxLength 100
@@ -187,21 +225,41 @@ export interface WatchSubmissionInput {
      * @nullable
      */
   expectedPrice?: number | null;
-  /**
-     * @minLength 1
-     * @maxLength 5000
-     */
-  description: string;
+  expectedCurrency?: WatchSubmissionInputExpectedCurrency;
+  /** @maxLength 5000 */
+  description?: string;
   /**
      * @minItems 0
-     * @maxItems 8
+     * @maxItems 5
      * @items.maxLength 500
      */
   imagePaths?: string[];
   consent: true;
   /**
      * Honeypot field; must be empty.
-     * @maxLength 0
+     * @maxLength 500
+     */
+  website?: string;
+}
+
+export interface WatchSubmissionPhotosUploadResponse {
+  /**
+     * @minItems 1
+     * @maxItems 5
+     * @items.maxLength 500
+     */
+  imagePaths: string[];
+}
+
+export interface WatchSubmissionPhotosUploadInput {
+  /**
+     * @minItems 1
+     * @maxItems 5
+     */
+  photos: (Blob | File)[];
+  /**
+     * Honeypot field; must be empty.
+     * @maxLength 500
      */
   website?: string;
 }
@@ -211,11 +269,24 @@ export interface WatchSubmissionReceipt {
   createdAt: string;
 }
 
+export type WatchSubmissionExpectedCurrency = typeof WatchSubmissionExpectedCurrency[keyof typeof WatchSubmissionExpectedCurrency];
+
+
+export const WatchSubmissionExpectedCurrency = {
+  JOD: 'JOD',
+  USD: 'USD',
+  AED: 'AED',
+  SAR: 'SAR',
+  EUR: 'EUR',
+  EGP: 'EGP',
+} as const;
+
 export interface WatchSubmission {
   id: string;
   reference: string;
   fullName: string;
   whatsapp: string;
+  watchLocation: string;
   brand: string;
   /** @nullable */
   model?: string | null;
@@ -224,6 +295,7 @@ export interface WatchSubmission {
   hasBoxAndPapers: boolean;
   /** @nullable */
   expectedPrice?: number | null;
+  expectedCurrency?: WatchSubmissionExpectedCurrency;
   description: string;
   imagePaths: string[];
   consent?: boolean;
@@ -361,5 +433,9 @@ sort?: WatchSort;
 
 export type GetAdminWatchSubmissionsParams = {
 status?: SubmissionStatus;
+};
+
+export type DeleteAdminWatchSubmission200 = {
+  success: boolean;
 };
 

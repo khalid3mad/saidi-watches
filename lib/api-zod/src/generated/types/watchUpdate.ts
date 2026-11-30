@@ -31,10 +31,7 @@ export interface WatchUpdate {
      * @nullable
      */
   originalPrice?: number | null;
-  /**
-     * @minLength 1
-     * @maxLength 5000
-     */
+  /** @maxLength 5000 */
   description?: string;
   condition?: WatchCondition;
   availability?: WatchAvailability;

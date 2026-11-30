@@ -40,6 +40,8 @@ export const getWatchesResponseItemsItemPriceMin = 0;
 
 export const getWatchesResponseItemsItemOriginalPriceMin = 0;
 
+export const getWatchesResponseItemsItemImagePathsMax = 8;
+
 
 
 export const GetWatchesResponse = zod.object({
@@ -53,7 +55,7 @@ export const GetWatchesResponse = zod.object({
   "description": zod.string(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']),
-  "imagePaths": zod.array(zod.string()),
+  "imagePaths": zod.array(zod.string()).max(getWatchesResponseItemsItemImagePathsMax),
   "featured": zod.boolean(),
   "createdAt": zod.coerce.date()
 })),
@@ -74,6 +76,7 @@ export const createWatchBodyPriceMin = 0;
 
 export const createWatchBodyOriginalPriceMin = 0;
 
+export const createWatchBodyDescriptionDefault = ``;
 export const createWatchBodyDescriptionMax = 5000;
 
 export const createWatchBodyImagePathsItemMax = 500;
@@ -88,7 +91,7 @@ export const CreateWatchBody = zod.object({
   "referenceNumber": zod.string().max(createWatchBodyReferenceNumberMax).nullish(),
   "price": zod.number().min(createWatchBodyPriceMin),
   "originalPrice": zod.number().min(createWatchBodyOriginalPriceMin).nullish(),
-  "description": zod.string().min(1).max(createWatchBodyDescriptionMax),
+  "description": zod.string().max(createWatchBodyDescriptionMax).default(createWatchBodyDescriptionDefault),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']).optional(),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']).optional(),
   "imagePaths": zod.array(zod.string().max(createWatchBodyImagePathsItemMax)).max(createWatchBodyImagePathsMax).optional(),
@@ -98,6 +101,8 @@ export const CreateWatchBody = zod.object({
 export const createWatchResponsePriceMin = 0;
 
 export const createWatchResponseOriginalPriceMin = 0;
+
+export const createWatchResponseImagePathsMax = 8;
 
 
 
@@ -111,7 +116,7 @@ export const CreateWatchResponse = zod.object({
   "description": zod.string(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']),
-  "imagePaths": zod.array(zod.string()),
+  "imagePaths": zod.array(zod.string()).max(createWatchResponseImagePathsMax),
   "featured": zod.boolean(),
   "createdAt": zod.coerce.date()
 })
@@ -124,9 +129,13 @@ export const getWatchHighlightsResponseFeaturedItemPriceMin = 0;
 
 export const getWatchHighlightsResponseFeaturedItemOriginalPriceMin = 0;
 
+export const getWatchHighlightsResponseFeaturedItemImagePathsMax = 8;
+
 export const getWatchHighlightsResponseLatestItemPriceMin = 0;
 
 export const getWatchHighlightsResponseLatestItemOriginalPriceMin = 0;
+
+export const getWatchHighlightsResponseLatestItemImagePathsMax = 8;
 
 
 
@@ -141,7 +150,7 @@ export const GetWatchHighlightsResponse = zod.object({
   "description": zod.string(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']),
-  "imagePaths": zod.array(zod.string()),
+  "imagePaths": zod.array(zod.string()).max(getWatchHighlightsResponseFeaturedItemImagePathsMax),
   "featured": zod.boolean(),
   "createdAt": zod.coerce.date()
 })),
@@ -155,7 +164,7 @@ export const GetWatchHighlightsResponse = zod.object({
   "description": zod.string(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']),
-  "imagePaths": zod.array(zod.string()),
+  "imagePaths": zod.array(zod.string()).max(getWatchHighlightsResponseLatestItemImagePathsMax),
   "featured": zod.boolean(),
   "createdAt": zod.coerce.date()
 }))
@@ -166,12 +175,14 @@ export const GetWatchHighlightsResponse = zod.object({
  * @summary Get a public watch
  */
 export const GetWatchParams = zod.object({
-  "id": zod.coerce.string()
+  "id": zod.coerce.string().uuid()
 })
 
 export const getWatchResponsePriceMin = 0;
 
 export const getWatchResponseOriginalPriceMin = 0;
+
+export const getWatchResponseImagePathsMax = 8;
 
 
 
@@ -185,7 +196,7 @@ export const GetWatchResponse = zod.object({
   "description": zod.string(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']),
-  "imagePaths": zod.array(zod.string()),
+  "imagePaths": zod.array(zod.string()).max(getWatchResponseImagePathsMax),
   "featured": zod.boolean(),
   "createdAt": zod.coerce.date()
 })
@@ -195,7 +206,7 @@ export const GetWatchResponse = zod.object({
  * @summary Update a watch
  */
 export const UpdateWatchParams = zod.object({
-  "id": zod.coerce.string()
+  "id": zod.coerce.string().uuid()
 })
 
 export const updateWatchBodyBrandMax = 100;
@@ -222,7 +233,7 @@ export const UpdateWatchBody = zod.object({
   "referenceNumber": zod.string().max(updateWatchBodyReferenceNumberMax).nullish(),
   "price": zod.number().min(updateWatchBodyPriceMin).optional(),
   "originalPrice": zod.number().min(updateWatchBodyOriginalPriceMin).nullish(),
-  "description": zod.string().min(1).max(updateWatchBodyDescriptionMax).optional(),
+  "description": zod.string().max(updateWatchBodyDescriptionMax).optional(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']).optional(),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']).optional(),
   "imagePaths": zod.array(zod.string().max(updateWatchBodyImagePathsItemMax)).max(updateWatchBodyImagePathsMax).optional(),
@@ -232,6 +243,8 @@ export const UpdateWatchBody = zod.object({
 export const updateWatchResponsePriceMin = 0;
 
 export const updateWatchResponseOriginalPriceMin = 0;
+
+export const updateWatchResponseImagePathsMax = 8;
 
 
 
@@ -245,24 +258,29 @@ export const UpdateWatchResponse = zod.object({
   "description": zod.string(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "availability": zod.enum(['Available', 'Reserved', 'Sold']),
-  "imagePaths": zod.array(zod.string()),
+  "imagePaths": zod.array(zod.string()).max(updateWatchResponseImagePathsMax),
   "featured": zod.boolean(),
   "createdAt": zod.coerce.date()
 })
 
 
 /**
- * @summary Archive a watch
+ * @summary Permanently delete a watch
  */
-export const ArchiveWatchParams = zod.object({
-  "id": zod.coerce.string()
+export const DeleteWatchParams = zod.object({
+  "id": zod.coerce.string().uuid()
 })
 
-export const ArchiveWatchResponse = zod.void()
+export const DeleteWatchResponse = zod.object({
+  "id": zod.string(),
+  "deletedPhotoPaths": zod.array(zod.string()),
+  "failedPhotoPaths": zod.array(zod.string()),
+  "retainedPhotoPaths": zod.array(zod.string()).describe('Photos kept because another watch or customer submission still references them.')
+})
 
 
 /**
- * Accepts a customer inquiry without requiring an account. Photos are optional while paid persistent storage is disabled.
+ * Accepts a customer inquiry without requiring an account. Optional uploaded photo references are moved from private staging into private submission storage.
  * @summary Submit a watch for evaluation
  */
 export const createWatchSubmissionBodyFullNameMin = 2;
@@ -277,27 +295,31 @@ export const createWatchSubmissionBodyModelMax = 120;
 
 export const createWatchSubmissionBodyExpectedPriceMin = 0;
 
+export const createWatchSubmissionBodyExpectedCurrencyDefault = `JOD`;
+export const createWatchSubmissionBodyDescriptionDefault = ``;
 export const createWatchSubmissionBodyDescriptionMax = 5000;
 
 export const createWatchSubmissionBodyImagePathsItemMax = 500;
 
 export const createWatchSubmissionBodyImagePathsMin = 0;
-export const createWatchSubmissionBodyImagePathsMax = 8;
+export const createWatchSubmissionBodyImagePathsMax = 5;
 
-export const createWatchSubmissionBodyWebsiteMax = 0;
+export const createWatchSubmissionBodyWebsiteMax = 500;
 
 
 
 export const CreateWatchSubmissionBody = zod.object({
   "fullName": zod.string().min(createWatchSubmissionBodyFullNameMin).max(createWatchSubmissionBodyFullNameMax),
   "whatsapp": zod.string().min(createWatchSubmissionBodyWhatsappMin).max(createWatchSubmissionBodyWhatsappMax),
+  "watchLocation": zod.enum(['Jordan', 'Saudi Arabia', 'United Arab Emirates', 'Qatar', 'Kuwait', 'Bahrain', 'Oman', 'Iraq', 'Palestine', 'Lebanon', 'Syria', 'Egypt', 'Yemen', 'Iran', 'Turkey', 'Other']),
   "brand": zod.string().min(1).max(createWatchSubmissionBodyBrandMax),
   "model": zod.string().max(createWatchSubmissionBodyModelMax).nullish(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "working": zod.boolean(),
   "hasBoxAndPapers": zod.boolean(),
   "expectedPrice": zod.number().min(createWatchSubmissionBodyExpectedPriceMin).nullish(),
-  "description": zod.string().min(1).max(createWatchSubmissionBodyDescriptionMax),
+  "expectedCurrency": zod.enum(['JOD', 'USD', 'AED', 'SAR', 'EUR', 'EGP']).default(createWatchSubmissionBodyExpectedCurrencyDefault),
+  "description": zod.string().max(createWatchSubmissionBodyDescriptionMax).default(createWatchSubmissionBodyDescriptionDefault),
   "imagePaths": zod.array(zod.string().max(createWatchSubmissionBodyImagePathsItemMax)).min(createWatchSubmissionBodyImagePathsMin).max(createWatchSubmissionBodyImagePathsMax).optional(),
   "consent": zod.literal(true),
   "website": zod.string().max(createWatchSubmissionBodyWebsiteMax).optional().describe('Honeypot field; must be empty.')
@@ -310,23 +332,53 @@ export const CreateWatchSubmissionResponse = zod.object({
 
 
 /**
+ * Anonymous upload endpoint. Accepts up to five JPEG, PNG, or WebP files, each no larger than 5 MB. Includes a honeypot field and rate limiting.
+ * @summary Upload private customer submission photos
+ */
+export const uploadWatchSubmissionPhotosBodyPhotosMax = 5;
+
+export const uploadWatchSubmissionPhotosBodyWebsiteMax = 500;
+
+
+
+export const UploadWatchSubmissionPhotosBody = zod.object({
+  "photos": zod.array(zod.instanceof(Blob)).min(1).max(uploadWatchSubmissionPhotosBodyPhotosMax),
+  "website": zod.string().max(uploadWatchSubmissionPhotosBodyWebsiteMax).optional().describe('Honeypot field; must be empty.')
+})
+
+export const uploadWatchSubmissionPhotosResponseImagePathsItemMax = 500;
+
+export const uploadWatchSubmissionPhotosResponseImagePathsMax = 5;
+
+
+
+export const UploadWatchSubmissionPhotosResponse = zod.object({
+  "imagePaths": zod.array(zod.string().max(uploadWatchSubmissionPhotosResponseImagePathsItemMax)).min(1).max(uploadWatchSubmissionPhotosResponseImagePathsMax)
+})
+
+
+/**
  * @summary List private customer submissions
  */
 export const GetAdminWatchSubmissionsQueryParams = zod.object({
   "status": zod.enum(['New', 'Reviewing', 'Offer Sent', 'Accepted', 'Rejected', 'Closed']).optional()
 })
 
+export const getAdminWatchSubmissionsResponseExpectedCurrencyDefault = `JOD`;
+
 export const GetAdminWatchSubmissionsResponseItem = zod.object({
   "id": zod.string(),
   "reference": zod.string(),
   "fullName": zod.string(),
   "whatsapp": zod.string(),
+  "watchLocation": zod.string(),
   "brand": zod.string(),
   "model": zod.string().nullish(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "working": zod.boolean(),
   "hasBoxAndPapers": zod.boolean(),
   "expectedPrice": zod.number().nullish(),
+  "expectedCurrency": zod.enum(['JOD', 'USD', 'AED', 'SAR', 'EUR', 'EGP']).default(getAdminWatchSubmissionsResponseExpectedCurrencyDefault),
   "description": zod.string(),
   "imagePaths": zod.array(zod.string()),
   "consent": zod.boolean().optional(),
@@ -339,23 +391,44 @@ export const GetAdminWatchSubmissionsResponse = zod.array(GetAdminWatchSubmissio
 
 
 /**
+ * Streams a photo only after Clerk admin authorization. No public or signed storage URL is returned.
+ * @summary Retrieve a private customer photo
+ */
+export const getAdminWatchSubmissionPhotoPathIndexMin = 0;
+export const getAdminWatchSubmissionPhotoPathIndexMax = 4;
+
+
+
+export const GetAdminWatchSubmissionPhotoParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "index": zod.coerce.number().int().min(getAdminWatchSubmissionPhotoPathIndexMin).max(getAdminWatchSubmissionPhotoPathIndexMax)
+})
+
+export const GetAdminWatchSubmissionPhotoResponse = zod.unknown()
+
+
+/**
  * @summary View a private customer submission
  */
 export const GetAdminWatchSubmissionParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const getAdminWatchSubmissionResponseExpectedCurrencyDefault = `JOD`;
+
 export const GetAdminWatchSubmissionResponse = zod.object({
   "id": zod.string(),
   "reference": zod.string(),
   "fullName": zod.string(),
   "whatsapp": zod.string(),
+  "watchLocation": zod.string(),
   "brand": zod.string(),
   "model": zod.string().nullish(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "working": zod.boolean(),
   "hasBoxAndPapers": zod.boolean(),
   "expectedPrice": zod.number().nullish(),
+  "expectedCurrency": zod.enum(['JOD', 'USD', 'AED', 'SAR', 'EUR', 'EGP']).default(getAdminWatchSubmissionResponseExpectedCurrencyDefault),
   "description": zod.string(),
   "imagePaths": zod.array(zod.string()),
   "consent": zod.boolean().optional(),
@@ -363,6 +436,18 @@ export const GetAdminWatchSubmissionResponse = zod.object({
   "internalNotes": zod.string().nullish(),
   "purchaseOffer": zod.number().nullish(),
   "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Permanently delete a submission and its photos
+ */
+export const DeleteAdminWatchSubmissionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteAdminWatchSubmissionResponse = zod.object({
+  "success": zod.boolean()
 })
 
 
@@ -385,17 +470,21 @@ export const UpdateAdminWatchSubmissionBody = zod.object({
   "purchaseOffer": zod.number().min(updateAdminWatchSubmissionBodyPurchaseOfferMin).nullish()
 })
 
+export const updateAdminWatchSubmissionResponseExpectedCurrencyDefault = `JOD`;
+
 export const UpdateAdminWatchSubmissionResponse = zod.object({
   "id": zod.string(),
   "reference": zod.string(),
   "fullName": zod.string(),
   "whatsapp": zod.string(),
+  "watchLocation": zod.string(),
   "brand": zod.string(),
   "model": zod.string().nullish(),
   "condition": zod.enum(['New', 'Like New', 'Good', 'Fair', 'Needs Repair']),
   "working": zod.boolean(),
   "hasBoxAndPapers": zod.boolean(),
   "expectedPrice": zod.number().nullish(),
+  "expectedCurrency": zod.enum(['JOD', 'USD', 'AED', 'SAR', 'EUR', 'EGP']).default(updateAdminWatchSubmissionResponseExpectedCurrencyDefault),
   "description": zod.string(),
   "imagePaths": zod.array(zod.string()),
   "consent": zod.boolean().optional(),

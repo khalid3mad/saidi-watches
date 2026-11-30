@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { WatchCondition } from './watchCondition';
+import type { WatchSubmissionInputExpectedCurrency } from './watchSubmissionInputExpectedCurrency';
+import type { WatchSubmissionInputWatchLocation } from './watchSubmissionInputWatchLocation';
 
 export interface WatchSubmissionInput {
   /**
@@ -18,6 +20,7 @@ export interface WatchSubmissionInput {
      * @maxLength 40
      */
   whatsapp: string;
+  watchLocation: WatchSubmissionInputWatchLocation;
   /**
      * @minLength 1
      * @maxLength 100
@@ -36,21 +39,19 @@ export interface WatchSubmissionInput {
      * @nullable
      */
   expectedPrice?: number | null;
-  /**
-     * @minLength 1
-     * @maxLength 5000
-     */
-  description: string;
+  expectedCurrency?: WatchSubmissionInputExpectedCurrency;
+  /** @maxLength 5000 */
+  description?: string;
   /**
      * @minItems 0
-     * @maxItems 8
+     * @maxItems 5
      * @items.maxLength 500
      */
   imagePaths?: string[];
   consent: true;
   /**
      * Honeypot field; must be empty.
-     * @maxLength 0
+     * @maxLength 500
      */
   website?: string;
 }
