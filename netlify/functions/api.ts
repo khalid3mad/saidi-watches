@@ -1,7 +1,9 @@
 import serverless from "serverless-http";
 import app from "../../artifacts/api-server/src/app";
 
-const api = serverless(app);
+const api = serverless(app, {
+  binary: ["image/*"],
+});
 
 export const handler: typeof api = (event, context) => {
   const request = event as { path?: string };
