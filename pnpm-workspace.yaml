@@ -26,6 +26,7 @@
 #
 # ============================================================================
 minimumReleaseAge: 1440
+nodeLinker: hoisted
 
 minimumReleaseAgeExclude:
   # Exclude @replit scoped packages from the minimum release age check.
