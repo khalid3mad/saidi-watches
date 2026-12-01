@@ -928,36 +928,98 @@ type PendingSubmissionPhoto = { file: File; previewUrl: string };
 const maxSubmissionPhotoCount = 5;
 const maxSubmissionPhotoBytes = 5 * 1024 * 1024;
 const allowedSubmissionPhotoTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+async function compressPhotoForUpload(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file);
 
-async function uploadSubmissionPhotos(files: File[], website: string): Promise<string[]> {
-  const formData = new FormData();
-  formData.append('website', website);
-  for (const file of files) formData.append('photos', file);
-  const response = await fetch('/api/watch-submission-photos', {
-    method: 'POST',
-    credentials: 'same-origin',
-    body: formData,
-  });
-  if (!response.ok) throw new Error(await readApiError(response));
+  try {
+    const maxDimension = 2000;
+    const maxBytes = 1.75 * 1024 * 1024;
 
-  const result: unknown = await response.json();
-  if (
-    typeof result !== 'object'
-    || result === null
-    || !('imagePaths' in result)
-    || !Array.isArray(result.imagePaths)
-    || result.imagePaths.length !== files.length
-    || result.imagePaths.length > maxSubmissionPhotoCount
-    || !result.imagePaths.every((path: unknown) =>
-      typeof path === 'string'
-      && /^pending\/\d{4}\/\d{2}\/\d{2}\/[0-9a-f-]{36}\.webp$/.test(path),
-    )
-  ) {
-    throw new Error('Photo upload returned invalid references.');
+    const scale = Math.min(
+      1,
+      maxDimension / Math.max(bitmap.width, bitmap.height)
+    );
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) {
+      throw new Error('Unable to process the photo.');
+    }
+
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    for (const quality of [0.92, 0.85, 0.75, 0.65, 0.5]) {
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/webp', quality);
+      });
+
+      if (blob && blob.type === 'image/webp' && blob.size <= maxBytes) {
+        return new File(
+          [blob],
+          file.name.replace(/\.[^.]+$/, '') + '.webp',
+          { type: 'image/webp' }
+        );
+      }
+    }
+
+    throw new Error('Unable to compress the photo. Please select a smaller image.');
+  } finally {
+    bitmap.close();
   }
-  return result.imagePaths;
 }
+async function uploadSubmissionPhotos(
+  files: File[],
+  website: string
+): Promise<string[]> {
+  const imagePaths: string[] = [];
 
+  for (let i = 0; i < files.length; i += 2) {
+    const batch = files.slice(i, i + 2);
+    const formData = new FormData();
+
+    formData.append('website', website);
+
+    for (const file of batch) {
+      const compressed = await compressPhotoForUpload(file);
+      formData.append('photos', compressed);
+    }
+
+    const response = await fetch('/api/watch-submission-photos', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(await readApiError(response));
+    }
+
+    const result: unknown = await response.json();
+
+    if (
+      typeof result !== 'object'
+      || result === null
+      || !('imagePaths' in result)
+      || !Array.isArray(result.imagePaths)
+      || result.imagePaths.length !== batch.length
+      || !result.imagePaths.every((path: unknown) =>
+        typeof path === 'string'
+        && /^pending\/\d{4}\/\d{2}\/\d{2}\/[0-9a-f-]{36}\.webp$/.test(path),
+      )
+    ) {
+      throw new Error('Photo upload returned invalid references.');
+    }
+
+    imagePaths.push(...result.imagePaths);
+  }
+
+  return imagePaths;
+}
 function SellPage({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const { currency } = useCurrency();
   const c = t[lang]; const mutation = useCreateWatchSubmission(); const [receipt, setReceipt] = useState<string | null>(null); const [error, setError] = useState('');
@@ -1194,29 +1256,63 @@ async function readApiError(response: Response): Promise<string> {
 }
 
 async function uploadWatchPhotos(files: File[]): Promise<string[]> {
-  const formData = new FormData();
-  for (const file of files) formData.append('photos', file);
-  const response = await fetch('/api/admin/watch-photos', {
-    method: 'POST',
-    credentials: 'same-origin',
-    body: formData,
-  });
-  if (!response.ok) throw new Error(await readApiError(response));
+  const imagePaths: string[] = [];
 
-  const result: unknown = await response.json();
-  if (
-    typeof result !== 'object'
-    || result === null
-    || !('imagePaths' in result)
-    || !Array.isArray(result.imagePaths)
-    || !result.imagePaths.every((path: unknown) => typeof path === 'string')
-  ) {
-    throw new Error('The photo upload response was invalid.');
+  try {
+    for (let i = 0; i < files.length; i += 2) {
+      const batch = files.slice(i, i + 2);
+      const formData = new FormData();
+
+      for (const file of batch) {
+        const compressed = await compressPhotoForUpload(file);
+        formData.append('photos', compressed);
+      }
+
+      const response = await fetch('/api/admin/watch-photos', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response));
+      }
+
+      const result: unknown = await response.json();
+
+      if (
+        typeof result !== 'object'
+        || result === null
+        || !('imagePaths' in result)
+        || !Array.isArray(result.imagePaths)
+        || result.imagePaths.length !== batch.length
+        || !result.imagePaths.every(
+          (path: unknown) => typeof path === 'string'
+        )
+      ) {
+        throw new Error('The photo upload response was invalid.');
+      }
+
+      imagePaths.push(...result.imagePaths);
+    }
+
+    return imagePaths;
+
+  } catch (error) {
+    if (imagePaths.length > 0) {
+      try {
+        await deleteUnusedWatchPhotos(imagePaths);
+      } catch (cleanupError) {
+        console.error(
+          'Unable to clean up partially uploaded photos.',
+          cleanupError
+        );
+      }
+    }
+
+    throw error;
   }
-  return result.imagePaths;
-}
-
-async function deleteUnusedWatchPhotos(imagePaths: string[]): Promise<void> {
+}async function deleteUnusedWatchPhotos(imagePaths: string[]): Promise<void> {
   const response = await fetch('/api/admin/watch-photos', {
     method: 'DELETE',
     credentials: 'same-origin',
