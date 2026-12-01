@@ -331,6 +331,9 @@ importers:
       serverless-http:
         specifier: ^4.0.0
         version: 4.0.0
+      sharp:
+        specifier: 0.35.5
+        version: 0.35.5(@types/node@25.9.9)
     devDependencies:
       prettier:
         specifier: ^3.9.10
