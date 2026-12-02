@@ -926,24 +926,50 @@ function WatchDetailPage({ id, lang, setLang }: { id: string; lang: Lang; setLan
 }
 type PendingSubmissionPhoto = { file: File; previewUrl: string };
 const maxSubmissionPhotoCount = 5;
-const maxSubmissionPhotoBytes = 5 * 1024 * 1024;
-const allowedSubmissionPhotoTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const maxSubmissionPhotoBytes = 20 * 1024 * 1024;
+const allowedSubmissionPhotoTypes = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif'
+]);
 async function compressPhotoForUpload(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
+  const imageUrl = URL.createObjectURL(file);
 
   try {
+    const image = await new Promise<HTMLImageElement>(
+      (resolve, reject) => {
+        const img = new Image();
+
+        img.onload = () => resolve(img);
+        img.onerror = () =>
+          reject(new Error('Unable to read the photo.'));
+
+        img.src = imageUrl;
+      }
+    );
+
     const maxDimension = 2000;
     const maxBytes = 1.75 * 1024 * 1024;
 
     const scale = Math.min(
       1,
-      maxDimension / Math.max(bitmap.width, bitmap.height)
+      maxDimension /
+        Math.max(image.naturalWidth, image.naturalHeight)
     );
 
     const canvas = document.createElement('canvas');
 
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.width = Math.max(
+      1,
+      Math.round(image.naturalWidth * scale)
+    );
+
+    canvas.height = Math.max(
+      1,
+      Math.round(image.naturalHeight * scale)
+    );
 
     const ctx = canvas.getContext('2d');
 
@@ -951,25 +977,42 @@ async function compressPhotoForUpload(file: File): Promise<File> {
       throw new Error('Unable to process the photo.');
     }
 
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.drawImage(
+      image,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
 
     for (const quality of [0.92, 0.85, 0.75, 0.65, 0.5]) {
-      const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, 'image/webp', quality);
-      });
+      const blob = await new Promise<Blob | null>(
+        (resolve) => {
+          canvas.toBlob(resolve, 'image/jpeg', quality);
+        }
+      );
 
-      if (blob && blob.type === 'image/webp' && blob.size <= maxBytes) {
+      if (
+        blob &&
+        blob.type === 'image/jpeg' &&
+        blob.size <= maxBytes
+      ) {
         return new File(
           [blob],
-          file.name.replace(/\.[^.]+$/, '') + '.webp',
-          { type: 'image/webp' }
+          file.name.replace(/\.[^.]+$/, '') + '.jpg',
+          { type: 'image/jpeg' }
         );
       }
     }
 
-    throw new Error('Unable to compress the photo. Please select a smaller image.');
+    throw new Error(
+      'Unable to compress the photo. Please select a smaller image.'
+    );
   } finally {
-    bitmap.close();
+    URL.revokeObjectURL(imageUrl);
   }
 }
 async function uploadSubmissionPhotos(
@@ -1206,7 +1249,7 @@ description: String(f.get('description') ?? ''),
         <label>{c.description}<textarea name="description" maxLength={5000} rows={5} placeholder={c.descriptionPlaceholder} data-testid="input-watch-description" /></label>
         <div className="submission-photo-picker">
           <label className="submission-photo-label">{c.submissionPhotos}<span>{c.submissionPhotoHint}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={chooseSubmissionPhotos} disabled={uploadingPhotos || mutation.isPending} data-testid="input-submission-photos" />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple onChange={chooseSubmissionPhotos} disabled={uploadingPhotos || mutation.isPending} data-testid="input-submission-photos" />
           </label>
           {photos.length > 0 && <div className="submission-photo-previews">
             {photos.map((photo, index) => <div className="submission-photo-preview" key={photo.previewUrl}>
@@ -1229,8 +1272,14 @@ function PrivacyPage({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
 }
 type PendingWatchPhoto = { file: File; previewUrl: string };
 const maxAdminPhotoCount = 8;
-const maxAdminPhotoBytes = 5 * 1024 * 1024;
-const allowedAdminPhotoTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const maxAdminPhotoBytes = 20 * 1024 * 1024;
+const allowedAdminPhotoTypes = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif'
+]);
 
 function isManagedPhotoUrl(value: string): boolean {
   try {
@@ -1414,7 +1463,7 @@ function WatchEditor({ watch, close, lang }: { watch?: Watch; close: (notice?: s
 
   return <div className="modal-shade" role="presentation" onMouseDown={e => e.target === e.currentTarget && close()}><section className="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-heading"><div className="modal-head"><div><span className="eyebrow">SAIDI / INVENTORY</span><h2 id="editor-heading">{watch ? c.editWatch : c.addWatch}</h2></div><button className="icon-button" type="button" onClick={() => close()} data-testid="button-close-editor"><X /></button></div>
     <form onSubmit={save} className="admin-form"><div className="form-note slim"><ImageOff size={18} /><span>{c.photoLimitHint}</span></div>
-    <div className="watch-photo-picker"><label>{c.photoPickerLabel}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={choosePhotos} data-testid="input-admin-watch-photos" /></label>
+    <div className="watch-photo-picker"><label>{c.photoPickerLabel}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple onChange={choosePhotos} data-testid="input-admin-watch-photos" /></label>
       {(existingPhotos.length > 0 || pendingPhotos.length > 0) && <div className="watch-photo-grid">
         {existingPhotos.map((imagePath, index) => <div className="watch-photo-preview" key={`saved-${imagePath}`}>
           <img src={imagePath} alt={`${c.photoPickerLabel} ${index + 1}`} />
